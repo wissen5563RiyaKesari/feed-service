@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FeedProcessingHealth.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">sentinel-feed-service</a> &gt; <a href="index.source.html" class="el_package">com.meridian.sentinel.feed.observability</a> &gt; <span class="el_source">FeedProcessingHealth.java</span></div><h1>FeedProcessingHealth.java</h1><pre class="source lang-java linenums">package com.meridian.sentinel.feed.observability;
+
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import javax.sql.DataSource;
+
+import org.apache.kafka.common.TopicPartition;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.actuate.health.Health;
+import org.springframework.boot.actuate.health.HealthIndicator;
+import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
+import org.springframework.kafka.listener.MessageListenerContainer;
+import org.springframework.stereotype.Component;
+
+@Component
+public final class FeedProcessingHealth implements HealthIndicator {
+    private final KafkaListenerEndpointRegistry listeners;
+    private final ObjectProvider&lt;DataSource&gt; dataSources;
+    private final KafkaBrokerProbe broker;
+    private final boolean storeEnabled;
+    private final int validationTimeoutSeconds;
+<span class="fc" id="L27">    private final Set&lt;TopicPartition&gt; blockedPartitions = ConcurrentHashMap.newKeySet();</span>
+
+    public FeedProcessingHealth(KafkaListenerEndpointRegistry listeners, ObjectProvider&lt;DataSource&gt; dataSources,
+            KafkaBrokerProbe broker,
+            @Value(&quot;${sentinel.feed.store.enabled:false}&quot;) boolean storeEnabled,
+<span class="fc" id="L32">            @Value(&quot;${sentinel.feed.health.store-validation-timeout-seconds:2}&quot;) int validationTimeoutSeconds) {</span>
+<span class="pc bpc" id="L33" title="1 of 2 branches missed.">        if (validationTimeoutSeconds &lt; 1) {</span>
+<span class="nc" id="L34">            throw new IllegalArgumentException(&quot;Store health validation timeout must be positive.&quot;);</span>
+        }
+<span class="fc" id="L36">        this.listeners = listeners;</span>
+<span class="fc" id="L37">        this.dataSources = dataSources;</span>
+<span class="fc" id="L38">        this.broker = java.util.Objects.requireNonNull(broker, &quot;broker&quot;);</span>
+<span class="fc" id="L39">        this.storeEnabled = storeEnabled;</span>
+<span class="fc" id="L40">        this.validationTimeoutSeconds = validationTimeoutSeconds;</span>
+<span class="fc" id="L41">    }</span>
+
+    public void blocked(String topic, int partition) {
+<span class="fc" id="L44">        blockedPartitions.add(new TopicPartition(topic, partition));</span>
+<span class="fc" id="L45">    }</span>
+
+    public void recovered(String topic, int partition) {
+<span class="fc" id="L48">        blockedPartitions.remove(new TopicPartition(topic, partition));</span>
+<span class="fc" id="L49">    }</span>
+
+    @Override
+    public Health health() {
+<span class="fc" id="L53">        Collection&lt;MessageListenerContainer&gt; containers = listeners.getListenerContainers();</span>
+<span class="fc" id="L54">        Set&lt;TopicPartition&gt; assigned = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        boolean running = !containers.isEmpty();</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        boolean assignedAll = !containers.isEmpty();</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        for (MessageListenerContainer container : containers) {</span>
+<span class="fc" id="L58">            running &amp;= container.isRunning();</span>
+<span class="fc" id="L59">            Collection&lt;TopicPartition&gt; partitions = container.getAssignedPartitions();</span>
+<span class="pc bpc" id="L60" title="1 of 4 branches missed.">            assignedAll &amp;= partitions != null &amp;&amp; !partitions.isEmpty();</span>
+<span class="pc bpc" id="L61" title="1 of 2 branches missed.">            if (partitions != null) {</span>
+<span class="fc" id="L62">                assigned.addAll(partitions);</span>
+            }
+<span class="fc" id="L64">        }</span>
+<span class="fc" id="L65">        boolean blocked = assigned.stream().anyMatch(blockedPartitions::contains);</span>
+<span class="fc" id="L66">        DataSource source = dataSources.getIfAvailable();</span>
+<span class="fc" id="L67">        boolean connected = false;</span>
+<span class="pc bpc" id="L68" title="1 of 4 branches missed.">        if (storeEnabled &amp;&amp; source != null) {</span>
+<span class="fc" id="L69">            try (Connection connection = source.getConnection()) {</span>
+<span class="fc" id="L70">                connected = connection.isValid(validationTimeoutSeconds);</span>
+<span class="fc" id="L71">            } catch (SQLException exception) {</span>
+<span class="fc" id="L72">                return Health.down().withDetail(&quot;store&quot;, &quot;unavailable&quot;)</span>
+<span class="fc" id="L73">                        .withDetail(&quot;assignedPartitions&quot;, assigned.size()).build();</span>
+<span class="fc" id="L74">            }</span>
+        }
+<span class="fc bfc" id="L76" title="All 4 branches covered.">        boolean brokerAvailable = connected &amp;&amp; broker.isAvailable();</span>
+<span class="pc bpc" id="L77" title="1 of 10 branches missed.">        Health.Builder result = running &amp;&amp; assignedAll &amp;&amp; !blocked &amp;&amp; connected &amp;&amp; brokerAvailable</span>
+<span class="fc" id="L78">                ? Health.up() : Health.outOfService();</span>
+<span class="fc" id="L79">        return result.withDetail(&quot;listenersRunning&quot;, running)</span>
+<span class="fc" id="L80">                .withDetail(&quot;assignedPartitions&quot;, assigned.size())</span>
+<span class="fc" id="L81">                .withDetail(&quot;allListenersAssigned&quot;, assignedAll)</span>
+<span class="fc" id="L82">                .withDetail(&quot;processingBlocked&quot;, blocked)</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">                .withDetail(&quot;broker&quot;, brokerAvailable ? &quot;available&quot; : &quot;unavailable&quot;)</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">                .withDetail(&quot;store&quot;, connected ? &quot;available&quot; : &quot;unavailable&quot;).build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

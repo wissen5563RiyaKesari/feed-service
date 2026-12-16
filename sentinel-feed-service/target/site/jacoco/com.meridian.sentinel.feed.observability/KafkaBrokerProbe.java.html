@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>KafkaBrokerProbe.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">sentinel-feed-service</a> &gt; <a href="index.source.html" class="el_package">com.meridian.sentinel.feed.observability</a> &gt; <span class="el_source">KafkaBrokerProbe.java</span></div><h1>KafkaBrokerProbe.java</h1><pre class="source lang-java linenums">package com.meridian.sentinel.feed.observability;
+
+import java.time.Duration;
+import java.util.Objects;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+
+import org.apache.kafka.clients.admin.Admin;
+import org.apache.kafka.common.KafkaException;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.kafka.core.KafkaAdmin;
+import org.springframework.stereotype.Component;
+
+@Component
+public final class KafkaBrokerProbe {
+    private final KafkaAdmin kafkaAdmin;
+    private final int timeoutSeconds;
+
+    public KafkaBrokerProbe(KafkaAdmin kafkaAdmin,
+<span class="fc" id="L21">            @Value(&quot;${sentinel.feed.health.kafka-validation-timeout-seconds:2}&quot;) int timeoutSeconds) {</span>
+<span class="fc" id="L22">        this.kafkaAdmin = Objects.requireNonNull(kafkaAdmin, &quot;kafkaAdmin&quot;);</span>
+<span class="pc bpc" id="L23" title="1 of 2 branches missed.">        if (timeoutSeconds &lt; 1) {</span>
+<span class="nc" id="L24">            throw new IllegalArgumentException(&quot;Kafka health validation timeout must be positive.&quot;);</span>
+        }
+<span class="fc" id="L26">        this.timeoutSeconds = timeoutSeconds;</span>
+<span class="fc" id="L27">    }</span>
+
+    public boolean isAvailable() {
+        try {
+<span class="nc" id="L31">            Admin client = Admin.create(kafkaAdmin.getConfigurationProperties());</span>
+            try {
+<span class="nc bnc" id="L33" title="All 2 branches missed.">                return !client.describeCluster().nodes().get(timeoutSeconds, TimeUnit.SECONDS).isEmpty();</span>
+            } finally {
+<span class="nc" id="L35">                client.close(Duration.ofSeconds(timeoutSeconds));</span>
+            }
+<span class="nc" id="L37">        } catch (InterruptedException exception) {</span>
+<span class="nc" id="L38">            Thread.currentThread().interrupt();</span>
+<span class="nc" id="L39">            return false;</span>
+<span class="nc" id="L40">        } catch (ExecutionException | TimeoutException | KafkaException exception) {</span>
+<span class="nc" id="L41">            return false;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

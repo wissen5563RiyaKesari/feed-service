@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DlqMessage.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">sentinel-feed-service</a> &gt; <a href="index.source.html" class="el_package">com.meridian.sentinel.feed.retry</a> &gt; <span class="el_source">DlqMessage.java</span></div><h1>DlqMessage.java</h1><pre class="source lang-java linenums">package com.meridian.sentinel.feed.retry;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+import com.meridian.sentinel.feed.consumer.FeedDelivery;
+import org.apache.kafka.common.header.Header;
+
+public record DlqMessage(
+        String sourceTopic,
+        int sourcePartition,
+        long sourceOffset,
+        int recordIndex,
+        String messageId,
+        String reasonCode,
+        String failureClass,
+        String outcome,
+        String caseId,
+        String originalKey,
+        byte[] rawBytes,
+        List&lt;OriginalHeader&gt; originalHeaders) {
+<span class="fc" id="L23">    public DlqMessage {</span>
+<span class="pc bpc" id="L24" title="6 of 12 branches missed.">        if (sourceTopic == null || sourceTopic.isBlank() || sourcePartition &lt; 0 || sourceOffset &lt; 0</span>
+<span class="pc bpc" id="L25" title="2 of 4 branches missed.">                || recordIndex &lt; -1 || messageId == null || messageId.isBlank()</span>
+<span class="pc bpc" id="L26" title="4 of 8 branches missed.">                || reasonCode == null || reasonCode.isBlank() || failureClass == null || failureClass.isBlank()</span>
+<span class="pc bpc" id="L27" title="5 of 10 branches missed.">                || outcome == null || outcome.isBlank() || caseId == null || caseId.isBlank()</span>
+                || rawBytes == null || originalHeaders == null) {
+<span class="nc" id="L29">            throw new IllegalArgumentException(&quot;DLQ message requires source coordinates, case, reason and raw bytes.&quot;);</span>
+        }
+<span class="fc" id="L31">        rawBytes = rawBytes.clone();</span>
+<span class="fc" id="L32">        originalHeaders = List.copyOf(originalHeaders);</span>
+<span class="fc" id="L33">    }</span>
+
+    public static DlqMessage from(FeedDelivery delivery, int recordIndex, String messageId,
+            String reasonCode, String failureClass, String outcome, String caseId) {
+<span class="fc" id="L37">        Objects.requireNonNull(delivery, &quot;delivery&quot;);</span>
+<span class="fc" id="L38">        List&lt;OriginalHeader&gt; headers = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L39" title="1 of 2 branches missed.">        for (Header header : delivery.headers()) {</span>
+<span class="nc" id="L40">            headers.add(new OriginalHeader(header.key(), header.value()));</span>
+<span class="nc" id="L41">        }</span>
+<span class="fc" id="L42">        return new DlqMessage(delivery.topic(), delivery.partition(), delivery.offset(), recordIndex,</span>
+<span class="fc" id="L43">                messageId, reasonCode, failureClass, outcome, caseId, delivery.key(), delivery.rawBytes(), headers);</span>
+    }
+
+    public String key() {
+<span class="fc" id="L47">        return sourceTopic + &quot;:&quot; + sourcePartition + &quot;:&quot; + sourceOffset + &quot;:&quot; + recordIndex;</span>
+    }
+
+    @Override
+    public byte[] rawBytes() {
+<span class="fc" id="L52">        return rawBytes.clone();</span>
+    }
+
+    public record OriginalHeader(String name, byte[] value) {
+<span class="fc" id="L56">        public OriginalHeader {</span>
+<span class="fc" id="L57">            Objects.requireNonNull(name, &quot;name&quot;);</span>
+<span class="pc bpc" id="L58" title="1 of 2 branches missed.">            value = value == null ? null : value.clone();</span>
+<span class="fc" id="L59">        }</span>
+
+        @Override
+        public byte[] value() {
+<span class="pc bpc" id="L63" title="1 of 2 branches missed.">            return value == null ? null : value.clone();</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

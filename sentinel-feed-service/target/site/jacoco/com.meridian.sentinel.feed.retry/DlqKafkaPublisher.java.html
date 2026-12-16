@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DlqKafkaPublisher.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">sentinel-feed-service</a> &gt; <a href="index.source.html" class="el_package">com.meridian.sentinel.feed.retry</a> &gt; <span class="el_source">DlqKafkaPublisher.java</span></div><h1>DlqKafkaPublisher.java</h1><pre class="source lang-java linenums">package com.meridian.sentinel.feed.retry;
+
+import java.util.Objects;
+import java.util.concurrent.ExecutionException;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.meridian.sentinel.contract.KafkaConventions;
+import org.apache.kafka.clients.producer.ProducerRecord;
+import org.apache.kafka.common.header.internals.RecordHeaders;
+import org.springframework.kafka.core.KafkaOperations;
+
+public final class DlqKafkaPublisher {
+    public static final String SIDECAR_HEADER = &quot;sentinel-error-sidecar&quot;;
+
+    private final KafkaOperations&lt;String, byte[]&gt; kafka;
+    private final ObjectMapper mapper;
+
+<span class="fc" id="L19">    public DlqKafkaPublisher(KafkaOperations&lt;String, byte[]&gt; kafka, ObjectMapper mapper) {</span>
+<span class="fc" id="L20">        this.kafka = Objects.requireNonNull(kafka, &quot;kafka&quot;);</span>
+<span class="fc" id="L21">        this.mapper = Objects.requireNonNull(mapper, &quot;mapper&quot;);</span>
+<span class="fc" id="L22">    }</span>
+
+    public void publish(DlqMessage message) {
+<span class="fc" id="L25">        Objects.requireNonNull(message, &quot;message&quot;);</span>
+        byte[] sidecar;
+        try {
+<span class="fc" id="L28">            sidecar = mapper.writeValueAsBytes(new ErrorSidecar(message.sourceTopic(), message.sourcePartition(),</span>
+<span class="fc" id="L29">                    message.sourceOffset(), message.recordIndex(), message.messageId(), message.reasonCode(),</span>
+<span class="fc" id="L30">                    message.failureClass(), message.outcome(), message.caseId(), message.originalKey()));</span>
+<span class="nc" id="L31">        } catch (JsonProcessingException exception) {</span>
+<span class="nc" id="L32">            throw new IllegalStateException(&quot;Could not serialize DLQ sidecar.&quot;, exception);</span>
+<span class="fc" id="L33">        }</span>
+<span class="fc" id="L34">        RecordHeaders headers = new RecordHeaders();</span>
+<span class="fc bfc" id="L35" title="All 2 branches covered.">        for (DlqMessage.OriginalHeader header : message.originalHeaders()) {</span>
+<span class="fc" id="L36">            headers.add(header.name(), header.value());</span>
+<span class="fc" id="L37">        }</span>
+<span class="fc" id="L38">        headers.add(SIDECAR_HEADER, sidecar);</span>
+<span class="fc" id="L39">        ProducerRecord&lt;String, byte[]&gt; record = new ProducerRecord&lt;&gt;(</span>
+<span class="fc" id="L40">                KafkaConventions.DLQ_TOPIC, null, null, message.key(), message.rawBytes(), headers);</span>
+        try {
+<span class="fc" id="L42">            kafka.send(record).get();</span>
+<span class="nc" id="L43">        } catch (InterruptedException exception) {</span>
+<span class="nc" id="L44">            Thread.currentThread().interrupt();</span>
+<span class="nc" id="L45">            throw new IllegalStateException(&quot;DLQ publication was interrupted.&quot;, exception);</span>
+<span class="fc" id="L46">        } catch (ExecutionException exception) {</span>
+<span class="fc" id="L47">            throw new IllegalStateException(&quot;DLQ publication failed.&quot;, exception.getCause());</span>
+<span class="fc" id="L48">        }</span>
+<span class="fc" id="L49">    }</span>
+
+<span class="fc" id="L51">    private record ErrorSidecar(String sourceTopic, int sourcePartition, long sourceOffset, int recordIndex,</span>
+            String messageId, String reasonCode, String failureClass, String outcome, String caseId,
+            String originalKey) {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

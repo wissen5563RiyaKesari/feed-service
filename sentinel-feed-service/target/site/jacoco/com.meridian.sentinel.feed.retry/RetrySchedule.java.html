@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RetrySchedule.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">sentinel-feed-service</a> &gt; <a href="index.source.html" class="el_package">com.meridian.sentinel.feed.retry</a> &gt; <span class="el_source">RetrySchedule.java</span></div><h1>RetrySchedule.java</h1><pre class="source lang-java linenums">package com.meridian.sentinel.feed.retry;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Objects;
+
+import com.meridian.sentinel.feed.config.FeedProperties;
+import org.springframework.util.backoff.BackOff;
+import org.springframework.util.backoff.BackOffExecution;
+
+public final class RetrySchedule implements BackOff {
+    private final int maxAttempts;
+    private final List&lt;Long&gt; delaysMillis;
+
+<span class="fc" id="L15">    public RetrySchedule(FeedProperties.Retry retry) {</span>
+<span class="fc" id="L16">        Objects.requireNonNull(retry, &quot;retry&quot;);</span>
+<span class="fc" id="L17">        maxAttempts = retry.getMaxAttempts();</span>
+<span class="fc" id="L18">        List&lt;Integer&gt; seconds = Objects.requireNonNull(retry.getBackoffSeconds(), &quot;backoffSeconds&quot;);</span>
+<span class="pc bpc" id="L19" title="1 of 4 branches missed.">        if (maxAttempts &lt; 1 || seconds.size() &lt; maxAttempts - 1</span>
+<span class="pc bpc" id="L20" title="3 of 6 branches missed.">                || seconds.stream().anyMatch(value -&gt; value == null || value &lt;= 0)) {</span>
+<span class="fc" id="L21">            throw new IllegalArgumentException(&quot;Retry schedule requires a positive delay for each retry.&quot;);</span>
+        }
+<span class="fc" id="L23">        delaysMillis = seconds.subList(0, maxAttempts - 1).stream()</span>
+<span class="fc" id="L24">                .map(value -&gt; Duration.ofSeconds(value).toMillis()).toList();</span>
+<span class="fc" id="L25">    }</span>
+
+    public int maxAttempts() {
+<span class="fc" id="L28">        return maxAttempts;</span>
+    }
+
+    public long delayBeforeAttempt(int attempt) {
+<span class="pc bpc" id="L32" title="1 of 4 branches missed.">        if (attempt &lt; 2 || attempt &gt; maxAttempts) {</span>
+<span class="fc" id="L33">            throw new IllegalArgumentException(&quot;Attempt must identify a configured retry.&quot;);</span>
+        }
+<span class="fc" id="L35">        return delaysMillis.get(attempt - 2);</span>
+    }
+
+    @Override
+    public BackOffExecution start() {
+<span class="fc" id="L40">        return new BackOffExecution() {</span>
+            private int index;
+
+            @Override
+            public long nextBackOff() {
+<span class="fc bfc" id="L45" title="All 2 branches covered.">                return index &lt; delaysMillis.size() ? delaysMillis.get(index++) : STOP;</span>
+            }
+        };
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

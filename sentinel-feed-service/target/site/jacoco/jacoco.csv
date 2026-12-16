@@ -1,0 +1,58 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+sentinel-feed-service,com.meridian.sentinel.feed.store,MessageIdentity.Type,0,15,0,0,0,2,0,1,0,1
+sentinel-feed-service,com.meridian.sentinel.feed.store,StoreTransactionPort.DeliveryResult,0,12,0,0,0,3,0,1,0,1
+sentinel-feed-service,com.meridian.sentinel.feed.store,ProcessingResult,0,18,0,0,0,1,0,1,0,1
+sentinel-feed-service,com.meridian.sentinel.feed.store,Rejection,0,12,0,0,0,1,0,1,0,1
+sentinel-feed-service,com.meridian.sentinel.feed.store,Rejection.FailureClass,0,27,0,0,0,2,0,1,0,1
+sentinel-feed-service,com.meridian.sentinel.feed.store,EnvelopeFailure,0,30,0,0,0,1,0,1,0,1
+sentinel-feed-service,com.meridian.sentinel.feed.store,FeedDlqOutbox,14,189,5,17,4,39,5,12,0,6
+sentinel-feed-service,com.meridian.sentinel.feed.store,RecordInput,10,57,7,7,2,4,7,1,0,1
+sentinel-feed-service,com.meridian.sentinel.feed.store,StoreTransactionAdapter.1.new StatefulRecordValidator.StateLookup() {...},13,36,1,1,2,4,2,3,1,3
+sentinel-feed-service,com.meridian.sentinel.feed.store,ProcessingResult.ProcessingStatus,0,21,0,0,0,2,0,1,0,1
+sentinel-feed-service,com.meridian.sentinel.feed.store,StoreTransactionAdapter.new StoreTransactionPort.RecordOperations() {...},18,86,4,8,4,12,5,5,1,3
+sentinel-feed-service,com.meridian.sentinel.feed.store,StoreTransactionAdapter,67,246,8,6,12,45,6,13,1,11
+sentinel-feed-service,com.meridian.sentinel.feed.store,MessageIdentity,22,57,7,9,5,10,7,4,0,3
+sentinel-feed-service,com.meridian.sentinel.feed.validation,StatefulRecordValidator.Rejected,0,10,0,0,0,3,0,1,0,1
+sentinel-feed-service,com.meridian.sentinel.feed.validation,StatefulRecordValidator.Ignored,0,10,0,0,0,3,0,1,0,1
+sentinel-feed-service,com.meridian.sentinel.feed.validation,StatefulRecordValidator,19,175,3,25,3,34,3,17,0,5
+sentinel-feed-service,com.meridian.sentinel.feed.validation,StatefulRecordValidator.Continue,0,3,0,0,0,1,0,1,0,1
+sentinel-feed-service,com.meridian.sentinel.feed.validation,FeedRecordValidator.Result,5,25,1,5,1,4,1,4,0,2
+sentinel-feed-service,com.meridian.sentinel.feed.validation,StatefulRecordValidator.EventState,0,13,0,0,0,3,0,1,0,1
+sentinel-feed-service,com.meridian.sentinel.feed.validation,DlqSidecarRequest,12,89,3,1,1,13,3,2,1,2
+sentinel-feed-service,com.meridian.sentinel.feed.validation,FeedRecordValidator,5,232,9,35,1,45,9,18,0,5
+sentinel-feed-service,com.meridian.sentinel.feed.contract,ContractLibraryAdapter,0,26,0,0,0,6,0,3,0,3
+sentinel-feed-service,com.meridian.sentinel.feed.consumer,FeedEnvelopeCoordinator,67,768,21,45,15,130,19,23,0,9
+sentinel-feed-service,com.meridian.sentinel.feed.consumer,LoggingFeedEnvelopeHandler,0,104,0,0,0,11,0,4,0,4
+sentinel-feed-service,com.meridian.sentinel.feed.consumer,FeedTopicResolver,0,82,0,4,0,19,0,11,0,9
+sentinel-feed-service,com.meridian.sentinel.feed.consumer,FeedDelivery,0,74,0,4,0,9,0,5,0,3
+sentinel-feed-service,com.meridian.sentinel.feed.consumer,FeedEnvelopeCoordinator.PreparedRecord,0,15,0,0,0,1,0,1,0,1
+sentinel-feed-service,com.meridian.sentinel.feed.consumer,FeedTopicListener,10,46,0,0,4,14,2,3,2,3
+sentinel-feed-service,com.meridian.sentinel.feed.observability,KafkaBrokerProbe,41,15,3,1,9,5,3,1,1,1
+sentinel-feed-service,com.meridian.sentinel.feed.observability,FeedMetrics,5,76,4,4,1,19,3,7,0,6
+sentinel-feed-service,com.meridian.sentinel.feed.observability,FeedProcessingHealth,5,206,5,31,1,43,5,17,0,4
+sentinel-feed-service,com.meridian.sentinel.feed.retry,RetryMarkerKafkaPublisher,16,44,0,0,5,12,0,2,0,2
+sentinel-feed-service,com.meridian.sentinel.feed.retry,DlqMessage,20,140,18,18,3,15,18,4,0,4
+sentinel-feed-service,com.meridian.sentinel.feed.retry,RetrySchedule,2,94,5,9,0,15,5,8,0,6
+sentinel-feed-service,com.meridian.sentinel.feed.retry,DlqMessage.OriginalHeader,4,27,2,2,0,5,2,2,0,2
+sentinel-feed-service,com.meridian.sentinel.feed.retry,DlqKafkaProducer,0,56,0,0,0,12,0,3,0,3
+sentinel-feed-service,com.meridian.sentinel.feed.retry,RetryErrorHandlerFactory,10,153,1,5,2,34,1,9,0,7
+sentinel-feed-service,com.meridian.sentinel.feed.retry,DlqKafkaPublisher,16,103,0,2,5,21,0,3,0,2
+sentinel-feed-service,com.meridian.sentinel.feed.retry,RetrySchedule.new BackOffExecution() {...},0,29,0,2,0,2,0,3,0,2
+sentinel-feed-service,com.meridian.sentinel.feed.retry,DlqKafkaPublisher.ErrorSidecar,0,33,0,0,0,1,0,1,0,1
+sentinel-feed-service,com.meridian.sentinel.feed.retry,RetryMarker,5,48,5,5,1,5,5,2,0,2
+sentinel-feed-service,com.meridian.sentinel.feed.config,StoreIntegrationConfiguration,0,54,0,0,0,7,0,5,0,5
+sentinel-feed-service,com.meridian.sentinel.feed.config,FeedKafkaMetricsConfiguration.new MeterFilter() {...},5,50,3,5,2,9,3,4,0,3
+sentinel-feed-service,com.meridian.sentinel.feed.config,DualRunDataSourceSafetyConfiguration.new BeanPostProcessor() {...},8,201,4,28,2,35,4,14,0,2
+sentinel-feed-service,com.meridian.sentinel.feed.config,FeedKafkaMetricsConfiguration,0,31,0,0,0,7,0,3,0,3
+sentinel-feed-service,com.meridian.sentinel.feed.config,FeedKafkaSafetyConfiguration,0,37,2,6,0,8,2,3,0,1
+sentinel-feed-service,com.meridian.sentinel.feed.config,FeedProperties.Consumer,7,33,0,0,3,13,2,7,2,7
+sentinel-feed-service,com.meridian.sentinel.feed.config,FeedProperties,0,51,0,0,0,17,0,9,0,9
+sentinel-feed-service,com.meridian.sentinel.feed.config,RetryKafkaConfiguration,13,54,0,0,3,13,1,6,1,6
+sentinel-feed-service,com.meridian.sentinel.feed.config,KafkaBootstrapProperties,0,10,0,0,0,4,0,3,0,3
+sentinel-feed-service,com.meridian.sentinel.feed.config,FeedProperties.Archive,0,16,0,0,0,6,0,3,0,3
+sentinel-feed-service,com.meridian.sentinel.feed.config,FeedProperties.DualRun,0,62,2,10,0,16,2,15,0,11
+sentinel-feed-service,com.meridian.sentinel.feed.config,DualRunDataSourceSafetyConfiguration,0,8,0,0,0,2,0,2,0,2
+sentinel-feed-service,com.meridian.sentinel.feed.config,FeedHandlerConfiguration,0,7,0,0,0,2,0,2,0,2
+sentinel-feed-service,com.meridian.sentinel.feed.config,ContractConfiguration,0,18,0,0,0,3,0,2,0,2
+sentinel-feed-service,com.meridian.sentinel.feed.config,FeedProperties.Retry,0,55,1,5,0,11,1,8,0,6
+sentinel-feed-service,com.meridian.sentinel.feed,FeedServiceApplication,5,3,0,0,2,1,1,1,1,1

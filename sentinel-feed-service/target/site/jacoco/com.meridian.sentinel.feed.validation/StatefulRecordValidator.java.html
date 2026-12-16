@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StatefulRecordValidator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">sentinel-feed-service</a> &gt; <a href="index.source.html" class="el_package">com.meridian.sentinel.feed.validation</a> &gt; <span class="el_source">StatefulRecordValidator.java</span></div><h1>StatefulRecordValidator.java</h1><pre class="source lang-java linenums">package com.meridian.sentinel.feed.validation;
+
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeParseException;
+import java.util.Objects;
+import java.util.Optional;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.meridian.sentinel.feed.store.Rejection;
+
+<span class="fc" id="L11">public final class StatefulRecordValidator {</span>
+    public Decision validate(String modelCode, JsonNode record, StateLookup state) {
+<span class="fc" id="L13">        Objects.requireNonNull(modelCode, &quot;modelCode&quot;);</span>
+<span class="fc" id="L14">        Objects.requireNonNull(record, &quot;record&quot;);</span>
+<span class="fc" id="L15">        Objects.requireNonNull(state, &quot;state&quot;);</span>
+<span class="fc" id="L16">        JsonNode common = record.path(&quot;common&quot;);</span>
+<span class="fc" id="L17">        String eventKey = required(common, &quot;eventKey&quot;);</span>
+<span class="fc" id="L18">        String action = required(common, &quot;action&quot;);</span>
+<span class="fc bfc" id="L19" title="All 6 branches covered.">        if (!&quot;CREATE&quot;.equals(action) &amp;&amp; !&quot;UPDATE&quot;.equals(action) &amp;&amp; !&quot;CLOSE&quot;.equals(action)) {</span>
+<span class="fc" id="L20">            throw new IllegalArgumentException(&quot;Unsupported validated action: &quot; + action);</span>
+        }
+
+<span class="fc" id="L23">        Optional&lt;EventState&gt; event = Objects.requireNonNull(state.lockEvent(eventKey), &quot;event state&quot;);</span>
+<span class="fc bfc" id="L24" title="All 4 branches covered.">        if (&quot;CREATE&quot;.equals(action) &amp;&amp; event.isPresent()) {</span>
+<span class="fc" id="L25">            return new Ignored(&quot;CREATE_EXISTING_IGNORED&quot;);</span>
+        }
+<span class="fc bfc" id="L27" title="All 2 branches covered.">        if (!&quot;CREATE&quot;.equals(action)) {</span>
+<span class="fc bfc" id="L28" title="All 2 branches covered.">            if (event.isEmpty()) {</span>
+<span class="fc" id="L29">                return rejected(Rejection.FailureClass.BUSINESS_RULE, &quot;NO_OPEN_EVENT&quot;, &quot;REJECT_BUSINESS_RULE&quot;);</span>
+            }
+<span class="fc" id="L31">            OffsetDateTime modified = timestamp(common);</span>
+<span class="fc bfc" id="L32" title="All 2 branches covered.">            if (!modified.toInstant().isAfter(event.get().lastModified().toInstant())) {</span>
+<span class="fc" id="L33">                return new Ignored(&quot;STALE_IGNORED&quot;);</span>
+            }
+<span class="fc bfc" id="L35" title="All 2 branches covered.">            if (event.get().closed()) {</span>
+<span class="fc" id="L36">                return rejected(Rejection.FailureClass.BUSINESS_RULE, &quot;EVENT_CLOSED&quot;, &quot;REJECT_BUSINESS_RULE&quot;);</span>
+            }
+        }
+
+<span class="pc bpc" id="L40" title="1 of 4 branches missed.">        String ownerField = switch (modelCode) {</span>
+<span class="fc" id="L41">            case &quot;M-SIGN&quot; -&gt; &quot;ownerUid&quot;;</span>
+<span class="fc" id="L42">            case &quot;M-ALERT&quot; -&gt; &quot;reviewerUid&quot;;</span>
+<span class="fc" id="L43">            case &quot;M-BREACH&quot; -&gt; &quot;strategyOwnerUid&quot;;</span>
+<span class="pc" id="L44">            default -&gt; throw new IllegalArgumentException(&quot;Unsupported validated model: &quot; + modelCode);</span>
+        };
+<span class="fc" id="L46">        String uid = required(record.path(&quot;mandatory&quot;), ownerField);</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        if (!state.isKnownPerson(uid)) {</span>
+<span class="fc" id="L48">            return rejected(Rejection.FailureClass.REFERENTIAL, &quot;UNKNOWN_UID:&quot; + ownerField, &quot;REFERENTIAL_WAIT&quot;);</span>
+        }
+<span class="fc" id="L50">        return new Continue();</span>
+    }
+
+    private Decision rejected(Rejection.FailureClass failureClass, String reasonCode, String outcome) {
+<span class="fc" id="L54">        return new Rejected(new Rejection(failureClass, reasonCode, outcome));</span>
+    }
+
+    private String required(JsonNode node, String field) {
+<span class="fc" id="L58">        JsonNode value = node.path(field);</span>
+<span class="pc bpc" id="L59" title="2 of 4 branches missed.">        if (!value.isTextual() || value.textValue().isBlank()) {</span>
+<span class="nc" id="L60">            throw new IllegalArgumentException(&quot;Validated &quot; + field + &quot; is required.&quot;);</span>
+        }
+<span class="fc" id="L62">        return value.textValue();</span>
+    }
+
+    private OffsetDateTime timestamp(JsonNode common) {
+        try {
+<span class="fc" id="L67">            return OffsetDateTime.parse(required(common, &quot;lastModified&quot;));</span>
+<span class="nc" id="L68">        } catch (DateTimeParseException exception) {</span>
+<span class="nc" id="L69">            throw new IllegalArgumentException(&quot;Validated lastModified requires an offset timestamp.&quot;, exception);</span>
+        }
+    }
+
+    /**
+     * The caller must keep the event decision stable through the subsequent store operation.
+     * Locking an existing row alone does not provide that guarantee for an absent event.
+     */
+    public interface StateLookup {
+        Optional&lt;EventState&gt; lockEvent(String eventKey);
+
+        boolean isKnownPerson(String uid);
+    }
+
+    public record EventState(OffsetDateTime lastModified, boolean closed) {
+<span class="fc" id="L84">        public EventState {</span>
+<span class="fc" id="L85">            Objects.requireNonNull(lastModified, &quot;lastModified&quot;);</span>
+<span class="fc" id="L86">        }</span>
+    }
+
+    public sealed interface Decision permits Continue, Ignored, Rejected {
+    }
+
+<span class="fc" id="L92">    public record Continue() implements Decision {</span>
+    }
+
+    public record Ignored(String outcome) implements Decision {
+<span class="fc" id="L96">        public Ignored {</span>
+<span class="fc" id="L97">            Objects.requireNonNull(outcome, &quot;outcome&quot;);</span>
+<span class="fc" id="L98">        }</span>
+    }
+
+    public record Rejected(Rejection rejection) implements Decision {
+<span class="fc" id="L102">        public Rejected {</span>
+<span class="fc" id="L103">            Objects.requireNonNull(rejection, &quot;rejection&quot;);</span>
+<span class="fc" id="L104">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

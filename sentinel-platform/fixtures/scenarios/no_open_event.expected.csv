@@ -1,0 +1,2 @@
+messageId,recordIndex,eventKey,outcome,reasonCode
+TRADEFIX-20261104-000019,0,TF-99999999,REJECT_BUSINESS_RULE,NO_OPEN_EVENT

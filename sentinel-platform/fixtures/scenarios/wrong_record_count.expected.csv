@@ -1,0 +1,2 @@
+messageId,recordIndex,eventKey,outcome,reasonCode
+LIMITGUARD-20261104-900001,*,,REJECT_ENVELOPE,ENV_INVALID

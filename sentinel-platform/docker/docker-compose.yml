@@ -1,0 +1,80 @@
+name: sentinel
+services:
+  kafka:
+    image: ${KAFKA_IMAGE}
+    container_name: sentinel-kafka
+    ports:
+      - "127.0.0.1:${KAFKA_HOST_PORT}:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: HOST://:9092,INTERNAL://:${KAFKA_INTERNAL_PORT},CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: HOST://127.0.0.1:${KAFKA_HOST_PORT},INTERNAL://kafka:${KAFKA_INTERNAL_PORT}
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,HOST:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+      - ./init/topics.sh:/init/topics.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+  kafka-init:
+    image: ${KAFKA_IMAGE}
+    container_name: sentinel-kafka-init
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      BOOTSTRAP: kafka:${KAFKA_INTERNAL_PORT}
+      TOPIC_PARTITIONS: ${TOPIC_PARTITIONS}
+    volumes:
+      - ./init/topics.sh:/init/topics.sh:ro
+    entrypoint: ["/bin/sh", "/init/topics.sh"]
+  kafka-ui:
+    image: ${KAFKA_UI_IMAGE}
+    container_name: sentinel-kafka-ui
+    ports:
+      - "127.0.0.1:${KAFKA_UI_PORT}:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: sentinel
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:${KAFKA_INTERNAL_PORT}
+    depends_on:
+      kafka:
+        condition: service_healthy
+  oracle:
+    image: ${ORACLE_IMAGE}
+    container_name: sentinel-oracle
+    ports:
+      - "127.0.0.1:${DB_PORT}:1521"
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_ADMIN_PASSWORD}
+      APP_USER: ${DB_APP_USER}
+      APP_USER_PASSWORD: ${DB_APP_PASSWORD}
+      DB_DUAL_USER: ${DB_DUAL_USER}
+      DB_DUAL_PASSWORD: ${DB_DUAL_PASSWORD}
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+      - ./init/oracle:/container-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 20s
+      timeout: 10s
+      retries: 15
+  mailpit:
+    image: ${MAILPIT_IMAGE}
+    container_name: sentinel-mailpit
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT}:8025"
+      - "127.0.0.1:${MAILPIT_SMTP_PORT}:1025"
+volumes:
+  kafka-data:
+    name: sentinel-kafka-data
+  oracle-data:
+    name: sentinel-oracle-data

@@ -1,0 +1,47 @@
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+
+management:
+  server:
+    address: ${MANAGEMENT_SERVER_ADDRESS:127.0.0.1}
+    port: ${MANAGEMENT_SERVER_PORT:8081}
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+  endpoint:
+    health:
+      show-details: always
+
+spring:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:127.0.0.1:9092}
+    consumer:
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+    listener:
+      ack-mode: ${sentinel.feed.consumer.ack-mode:MANUAL}
+
+sentinel:
+  feed:
+    store:
+      enabled: false
+    health:
+      store-validation-timeout-seconds: 2
+      kafka-validation-timeout-seconds: 2
+    consumer:
+      group-prefix: sentinel-feed
+      concurrency: 1
+      ack-mode: MANUAL
+    retry:
+      max-attempts: 5
+      backoff-seconds: [2, 5, 10, 20, 40]
+    archive:
+      # Provisional local default; deployment path remains to confirm with the store owner.
+      root: ./archive
+    dual-run:
+      enabled: false
+      topic-suffix: .dual
+      group-suffix: .dual
+      store-schema: sentinel_dual

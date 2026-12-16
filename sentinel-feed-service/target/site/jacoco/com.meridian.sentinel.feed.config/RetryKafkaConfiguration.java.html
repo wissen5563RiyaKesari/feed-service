@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RetryKafkaConfiguration.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">sentinel-feed-service</a> &gt; <a href="index.source.html" class="el_package">com.meridian.sentinel.feed.config</a> &gt; <span class="el_source">RetryKafkaConfiguration.java</span></div><h1>RetryKafkaConfiguration.java</h1><pre class="source lang-java linenums">package com.meridian.sentinel.feed.config;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.meridian.sentinel.feed.consumer.FeedEnvelopeCoordinator;
+import com.meridian.sentinel.feed.observability.FeedMetrics;
+import com.meridian.sentinel.feed.observability.FeedProcessingHealth;
+import com.meridian.sentinel.feed.retry.RetryErrorHandlerFactory;
+import com.meridian.sentinel.feed.retry.RetryMarkerKafkaPublisher;
+import com.meridian.sentinel.feed.retry.RetrySchedule;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.kafka.ConcurrentKafkaListenerContainerFactoryConfigurer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
+import org.springframework.kafka.core.ConsumerFactory;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.listener.DefaultErrorHandler;
+
+@Configuration(proxyBeanMethods = false)
+<span class="fc" id="L20">public class RetryKafkaConfiguration {</span>
+    @Bean
+    RetrySchedule feedRetrySchedule(FeedProperties properties) {
+<span class="fc" id="L23">        return new RetrySchedule(properties.getRetry());</span>
+    }
+
+    @Bean
+    RetryErrorHandlerFactory.MarkerPublisher retryMarkerPublisher(
+            KafkaTemplate&lt;String, String&gt; kafkaTemplate, FeedMetrics metrics) {
+<span class="fc" id="L29">        var publisher = new RetryMarkerKafkaPublisher(kafkaTemplate, new ObjectMapper());</span>
+<span class="fc" id="L30">        return marker -&gt; {</span>
+<span class="fc" id="L31">            publisher.publish(marker);</span>
+<span class="fc" id="L32">            metrics.retried(marker.sourceTopic());</span>
+<span class="fc" id="L33">        };</span>
+    }
+
+    @Bean
+    RetryErrorHandlerFactory retryErrorHandlerFactory(
+            RetrySchedule schedule,
+            RetryErrorHandlerFactory.MarkerPublisher markerPublisher,
+            ObjectProvider&lt;FeedEnvelopeCoordinator&gt; coordinatorProvider,
+            FeedProcessingHealth health) {
+<span class="fc" id="L42">        return new RetryErrorHandlerFactory(schedule, markerPublisher,</span>
+                (record, failure) -&gt; {
+<span class="nc" id="L44">                    coordinatorProvider.getObject().processTransientFailure(record, failure);</span>
+<span class="nc" id="L45">                    health.recovered(record.topic(), record.partition());</span>
+<span class="nc" id="L46">                });</span>
+    }
+
+    @Bean
+    ConcurrentKafkaListenerContainerFactory&lt;Object, Object&gt; kafkaListenerContainerFactory(
+            ConcurrentKafkaListenerContainerFactoryConfigurer configurer,
+            ConsumerFactory&lt;Object, Object&gt; consumerFactory,
+            RetryErrorHandlerFactory errorHandlerFactory) {
+<span class="fc" id="L54">        ConcurrentKafkaListenerContainerFactory&lt;Object, Object&gt; factory =</span>
+                new ConcurrentKafkaListenerContainerFactory&lt;&gt;();
+<span class="fc" id="L56">        configurer.configure(factory, consumerFactory);</span>
+<span class="fc" id="L57">        DefaultErrorHandler errorHandler = errorHandlerFactory.create();</span>
+<span class="fc" id="L58">        factory.setCommonErrorHandler(errorHandler);</span>
+<span class="fc" id="L59">        return factory;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
