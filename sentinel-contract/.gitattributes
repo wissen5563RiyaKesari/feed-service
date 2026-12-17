@@ -1,3 +1,0 @@
-* text=auto eol=lf
-src/test/resources/pack/** -text
-src/main/resources/contract/*.json -text
