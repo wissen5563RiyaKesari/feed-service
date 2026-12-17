@@ -1,7 +1,0 @@
-* text=auto
-*.sh text eol=lf
-*.sql text eol=lf
-*.yml text eol=lf
-docker/.env text eol=lf
-data/** -text
-data/legacy/tradefix/* binary

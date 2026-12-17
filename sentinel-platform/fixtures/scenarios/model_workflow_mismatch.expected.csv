@@ -1,2 +1,0 @@
-messageId,recordIndex,eventKey,outcome,reasonCode
-LEDGERONE-20261104-900003,*,,REJECT_ENVELOPE,MODEL_WORKFLOW_MISMATCH

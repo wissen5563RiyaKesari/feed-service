@@ -1,2 +1,0 @@
-messageId,recordIndex,eventKey,outcome,reasonCode
-WATCHTOWER-20261104-900002,*,,REJECT_ENVELOPE,CONTRACT_UNSUPPORTED

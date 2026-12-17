@@ -1,2 +1,0 @@
-messageId,recordIndex,eventKey,outcome,reasonCode
-UNPARSEABLE,*,,REJECT_ENVELOPE,ENV_NOT_JSON
