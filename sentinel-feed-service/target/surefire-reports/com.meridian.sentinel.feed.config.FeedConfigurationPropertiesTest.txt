@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: com.meridian.sentinel.feed.config.FeedConfigurationPropertiesTest
--------------------------------------------------------------------------------
-Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.979 s -- in com.meridian.sentinel.feed.config.FeedConfigurationPropertiesTest
